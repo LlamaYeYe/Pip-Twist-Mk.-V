@@ -6,8 +6,6 @@ An idle clicker game for the Pip-Boy 3000 Mk V: twist the cap off a bottle, pop 
 
 <sub>Screens taken from an emulator on a computer, not from a real Mk V.</sub>
 
-> **v1.0.0.** Earlier builds opened on the author's Pip-Boy 3000 Mk V, but without colour. The memory fix for that has **only been run in an emulator on a computer**, not yet on a real Mk V. Please check the colour caps and bottle, the sounds, the wheel, and EXIT GAME, sleep and power off. If something goes wrong, please open an issue with a photo or the console log.
-
 ## Info
 
 | | |

@@ -1,3 +1,60 @@
+/** Fixed numbers and file names, set in STATE.ts. */
+interface PipTwistConsts {
+  VOLUME: string;
+  POP_SECS: number;
+  SHARE: number;
+  CLICK_MS: number;
+  LOUD: number;
+  SCENE: string;
+  MENU: string;
+  ACTS: string;
+  FONT: string;
+  ROOM: number;
+  SPARE: number;
+  BUF: number;
+  PACKED: number;
+  PIC: number;
+  CARD: number;
+  LOGO: string;
+  CODE: string;
+  TRY: string;
+  NOTCHES: number;
+  FLY: number;
+  FLYERS: number;
+  CX: number;
+  BX: number;
+  BY: number;
+  LX: number;
+  HOLD: number;
+  ROW: number;
+  POPS: number;
+}
+
+/** The words of the menus, set in MENU.ts. */
+interface PipTwistText {
+  TITLES: string[];
+  MENU: string[];
+  MENU_ABOUT: string[];
+  OPENS: number[];
+  FROM: number[];
+  SAVEM: string[];
+  SAVE_ABOUT: string[];
+  SOUND_ABOUT: string[];
+}
+
+/** The cap picture handed to G.drawImage when there is no true color. */
+interface PipTwistArt {
+  width: number;
+  height: number;
+  bpp: number;
+  transparent: number;
+  palette: Uint16Array;
+  buffer: string;
+}
+
+/** The Pip-Boy's own table of menu pages, as EXIT GAME reads it. */
+type PipTwistOsPages = Record<number, { submenu: Record<string, object> }>;
+
 /** A saved game, stored at USER/PIP_TWIST/SAVE.JSON by SAVE GAME. */
 interface PipTwistSave {
   /** Caps in the stash. */
@@ -14,7 +71,7 @@ interface PipTwistSave {
   e?: number;
 }
 
-/** A picture for h.drawImage, 2 bits a pixel. */
+/** A picture for G.drawImage, 2 bits a pixel. */
 interface PipTwistPicture {
   width: number;
   height: number;
@@ -23,9 +80,14 @@ interface PipTwistPicture {
   buffer: string;
 }
 
-/** h.setFontCustom, which the shared types leave out. */
+/** G.setFontCustom, which the shared types leave out. */
 interface PipTwistGraphics extends Graphics {
-  setFontCustom(bitmap: string, firstChar: number, width: number, height: number): void;
+  setFontCustom(
+    bitmap: string,
+    firstChar: number,
+    width: number,
+    height: number,
+  ): void;
 }
 
 /** A set of drinks: its words and pictures. NUKA.JS and SUNSET.JS each set one. */

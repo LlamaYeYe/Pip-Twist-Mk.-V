@@ -1,3 +1,33 @@
+// Shared with the game's other files: each is read into APP.ts's own scope.
+declare const G: Graphics;
+declare const C: PipTwistConsts;
+declare let tin: Uint8Array | undefined;
+declare let packed: Uint8Array | undefined;
+declare let list: Int32Array;
+declare let code: string | undefined;
+declare let MODE: PipTwistMode;
+declare const pop: Float32Array;
+declare let colour:
+  ((op: number, list: number, unused: number) => number) | undefined;
+declare let on: boolean;
+declare let level: number;
+declare let clicks: number;
+declare let problem: string;
+declare let last: number;
+declare let drawBottle: () => void;
+declare let bottle: () => void;
+declare let loadCap: () => string;
+declare let pictures: () => void;
+declare let title: () => void;
+declare function land(): void;
+declare function menu(): void;
+declare function scene(): void;
+declare function roomy(): boolean;
+declare function hold(): void;
+declare function dropScene(): void;
+declare function show(all: boolean): void;
+declare function paint(): void;
+
 // Done once, as the game opens. Nothing here is kept: each part runs and is gone.
 land();
 pop.fill(9);
@@ -15,7 +45,7 @@ pop.fill(9);
     // Unreadable: keep the setting as it is.
   }
 })();
-h.setClipRect(0, 0, 399, 299);
+G.setClipRect(0, 0, 399, 299);
 // Turns true colour on if this Pip-Boy can do it, or says why not ('' if it
 // is on, or COLOR.BIN was taken off the card to play in green). COLOR.TRY is
 // on the card only while the code is being tried, so if it is still there the

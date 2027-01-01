@@ -1,3 +1,21 @@
+// Shared with the game's other files: each is read into APP.ts's own scope.
+declare const C: PipTwistConsts;
+declare let colour:
+  ((op: number, list: number, unused: number) => number) | undefined;
+declare let turned: KnobDirection;
+declare let leave: () => void;
+declare let setting: boolean;
+declare let leaving: number | undefined;
+declare let phase: number;
+declare let tick: number | undefined;
+declare let keepVolume: () => void;
+declare function loud(): void;
+declare function hush(): void;
+declare function dropScene(): void;
+declare function dropMenu(): void;
+declare function onFrame(): void;
+declare function onKnob(dir: KnobDirection, long?: boolean): void;
+
 (function (): void {
   // Pip-Twist for the Pip-Boy 3000 Mk V. It opens on a main menu, where PLAY
   // offers two modes, Nuka-Cola and Sunset Sarsaparilla, each with its own
@@ -9,12 +27,10 @@
   // cap), BOTTLE UPGRADES (one-time boosts) and the next drink. Then SOUND,
   // SAVE / LOAD GAME, MAIN MENU and EXIT GAME. Only SAVE GAME saves.
   //
-  // The game is in parts, each read into this function's own scope. SCENE.JS is
-  // for the bottle screen, and MENU.JS and ACTS.JS for the menus. With memory to
+  // The game is in parts, each read into this function's own scope. SCENE is
+  // for the bottle screen, and MENU and ACTS for the menus. With memory to
   // spare they all stay in, so switching screens is instant; short of it, each
-  // screen lets the other's parts go. The bigger files are read a piece at a
-  // time (each piece has its length in front), so loading one never needs much
-  // memory on top of what it takes to keep.
+  // screen lets the other's parts go.
   if (Pip.removeSubmenu) Pip.removeSubmenu();
   delete Pip.removeSubmenu;
   if (Pip.remove) Pip.remove();
@@ -22,48 +38,41 @@
   g.clear();
   // A moment later, so that what started the game is done with and its memory
   // is free.
-  setTimeout(function (): void {
+  let starting: number | undefined = setTimeout(function (): void {
+    starting = undefined;
+    delete Pip.remove;
     const fs = require('fs');
-    // True if the Pip-Boy's own menus had to be put away for the game to fit.
-    let lean = false;
     process.memory(true);
     E.defrag();
-    if (
-      process.memory().free < 2900 &&
-      typeof Pip.addWatches === 'function'
-    ) {
-      eval(fs.readFileSync('USER/PIP_TWIST/LEAN.JS') as string);
-      lean = true;
-      process.memory(true);
-      E.defrag();
-    }
     // Everything is drawn here first, off the screen, in the memory the Pip-Boy
     // keeps for an app's picture. It takes nothing from the game's own memory.
-    let h = Graphics.createArrayBuffer(400, 300, 2, {
+    let G: Graphics | undefined = Graphics.createArrayBuffer(400, 300, 2, {
       msb: true,
-      buffer: E.toArrayBuffer(E.memoryArea(268468224, 30000)),
+      buffer: E.toArrayBuffer(E.memoryArea(0x10000000 + 32768, 30000)),
     });
-    h.clear();
-    // Still not enough for the game: say so, with the figure, rather than have
-    // it stop part way through.
+    G.clear();
+    // Not enough memory for the game: say so, with the figure, rather than
+    // have it stop part way through.
     const short: number = process.memory().free;
     if (short < 2500) {
-      h.setColor(3)
+      G.setColor(3)
         .setFontMonofonto16()
         .setFontAlign(0, 0)
         .drawString('NOT ENOUGH MEMORY: ' + short, 200, 130)
         .drawString('PRESS THE LEFT WHEEL', 200, 170);
-      Pip.blitImage(h, 40, 11, { noScanEffect: true });
+      Pip.blitImage(G, 40, 11, { noScanEffect: true });
+      const unhook = function (): void {
+        Pip.removeListener('knob1', out);
+        G = undefined;
+      };
       const out = function (dir: KnobDirection): void {
         if (dir) return;
-        Pip.removeListener('knob1', out);
+        unhook();
         delete Pip.remove;
-        if (lean || typeof global.showMainMenu !== 'function') E.reboot();
-        else global.showMainMenu();
+        if (typeof showMainMenu !== 'function') E.reboot();
+        else showMainMenu();
       };
-      Pip.remove = function (): void {
-        Pip.removeListener('knob1', out);
-      };
+      Pip.remove = unhook;
       Pip.on('knob1', out);
       return;
     }
@@ -73,18 +82,13 @@
     try {
       packing = E.getFlags().pretokenise ? 1 : 0;
       E.setFlags({ pretokenise: 1 });
-    } catch (e) {}
-    eval(fs.readFileSync('USER/PIP_TWIST/STATE.JS') as string);
-    eval(fs.readFileSync('USER/PIP_TWIST/NUKA.JS') as string);
-    let file = E.openFile('USER/PIP_TWIST/PLAY.JS', 'r');
-    let size = file.read(3);
-    while (size) {
-      eval(file.read(parseInt(size, 36)) as string);
-      size = file.read(3);
+    } catch (e) {
+      // Without the setting the game's code just takes more room.
     }
-    file.close();
-    file = undefined!;
-    eval(fs.readFileSync('USER/PIP_TWIST/SETUP.JS') as string);
+    eval(fs.readFileSync('USER/PIP_TWIST/STATE.min.js'));
+    eval(fs.readFileSync('USER/PIP_TWIST/NUKA.min.js'));
+    eval(fs.readFileSync('USER/PIP_TWIST/PLAY.min.js'));
+    eval(fs.readFileSync('USER/PIP_TWIST/SETUP.min.js'));
 
     let gone = false;
     // The timer that watches a held wheel, and when it was last pressed.
@@ -113,7 +117,7 @@
       held = setInterval(function (): void {
         const down = KNOB1_BTN.read();
         if (down && getTime() - pressed < C.HOLD) return;
-        clearInterval(held!);
+        if (held !== undefined) clearInterval(held);
         held = undefined;
         onKnob(0, down);
       }, 20);
@@ -121,20 +125,21 @@
 
     // The torch button still changes the screen's brightness.
     const onTorch = function (): void {
-      Pip.brightness =
-        [1, 5, 10, 15, 20].find((v) => v > Pip.brightness) || 1;
+      Pip.brightness = [1, 5, 10, 15, 20].find((v) => v > Pip.brightness) || 1;
       Pip.updateBrightness();
     };
 
-    const remove = function (): void {
+    // Puts the game away. Safe to run more than once.
+    const unhook = function (): void {
       if (gone) return;
       gone = true;
-      clearInterval(tick);
+      if (tick !== undefined) clearInterval(tick);
+      tick = undefined;
       if (held !== undefined) clearInterval(held);
       held = undefined;
       // Turned but not yet pressed: keep the volume now.
       if (setting) keepVolume();
-      if (leaving) clearTimeout(leaving);
+      if (leaving !== undefined) clearTimeout(leaving);
       leaving = undefined;
       hush();
       loud();
@@ -145,66 +150,51 @@
         idle = undefined;
         try {
           if (!Pip.sleeping) Pip.kickIdleTimer();
-        } catch (e) {}
+        } catch (e) {
+          // The Pip-Boy arms it again at the next turn of a wheel.
+        }
       }
       // Let go of the code, menu and pictures now, not when the game is
       // forgotten.
       colour = undefined;
       dropMenu();
       dropScene();
-      h = undefined!;
+      G = undefined;
       if (packing !== undefined) {
         try {
           E.setFlags({ pretokenise: packing });
-        } catch (e) {}
+        } catch (e) {
+          // It was only ever a saving of room.
+        }
       }
       g.clear();
     };
 
-    // Put away by the Pip-Boy itself (sleep, power off) with its menus gone:
-    // it restarts to bring them back, once it is awake.
-    const revive = function (): void {
-      let n = 0;
-      setInterval(function (): void {
-        if (
-          ++n > 6 &&
-          !Pip.sleeping &&
-          !(global.BTN_POWER && BTN_POWER.read())
-        ) {
-          E.reboot();
-        }
-      }, 500);
-    };
-
-    // EXIT GAME: put the game away and go back to the list of apps, or restart
-    // the Pip-Boy if its menus had to be put away. MODE here is the game's own
-    // drinks, so the Pip-Boy's is asked for as global.MODE.
+    // EXIT GAME: put the game away and go back to the list of apps. MODE here
+    // is the game's own drinks, so the Pip-Boy's is asked for as global.MODE.
     leave = function (): void {
-      remove();
+      unhook();
       delete Pip.remove;
-      if (lean || typeof global.showMainMenu !== 'function') {
+      if (typeof showMainMenu !== 'function') {
         E.reboot();
         return;
       }
-      global.showMainMenu();
+      showMainMenu();
       try {
-        const inv = global.MODE.INV;
-        const i = Object.keys(global.MODEINFO[inv].submenu).indexOf('APPS');
+        const inv = (global.MODE as Record<string, number>).INV;
+        const pages = (global.MODEINFO as PipTwistOsPages)[inv].submenu;
+        const i = Object.keys(pages).indexOf('APPS');
         if (i >= 0) {
           Pip.mode = inv;
           global.sm0 = i;
-          global.drawHeader(inv);
-          global.drawFooter();
-          global.submenuApps();
+          drawHeader(inv);
+          drawFooter();
+          submenuApps();
         }
       } catch (e) {
-        Pip.mode = null;
+        // The main menu is up; the list of apps is a turn away.
+        Pip.mode = null!;
       }
-    };
-
-    const stop = function (): void {
-      remove();
-      if (lean) revive();
     };
 
     if (typeof settings === 'object') {
@@ -212,19 +202,26 @@
       settings.idleTimeout = 0;
       try {
         Pip.kickIdleTimer();
-      } catch (e) {}
+      } catch (e) {
+        // Nothing to stop: the timer is not running.
+      }
     }
-    Pip.remove = stop;
+    Pip.remove = unhook;
     Pip.on('knob1', onWheel);
     Pip.on('torch', onTorch);
     tick = setInterval(function (): void {
       // Asleep or powering off: give the screen back first.
       if (Pip.sleeping || (global.BTN_POWER && BTN_POWER.read())) {
-        stop();
+        unhook();
         delete Pip.remove;
         return;
       }
       onFrame();
     }, 50);
   }, 10);
+  // Put away before it has started: it does not start.
+  Pip.remove = function (): void {
+    if (starting !== undefined) clearTimeout(starting);
+    starting = undefined;
+  };
 })();

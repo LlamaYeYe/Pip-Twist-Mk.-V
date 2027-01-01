@@ -1,3 +1,6 @@
+// Shared with the game's other files: each is read into APP.ts's own scope.
+declare let MODE: PipTwistMode;
+
 // The Sunset Sarsaparilla drinks: the same game as NUKA.ts, in other words and
 // with other caps.
 MODE = {

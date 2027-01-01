@@ -1,56 +1,120 @@
+// Shared with the game's other files: each is read into APP.ts's own scope.
+declare const G: Graphics;
+declare const C: PipTwistConsts;
+declare const NAMES: string[];
+declare let MODE: PipTwistMode;
+declare const owned: Uint16Array;
+declare const up: Uint8Array;
+declare const TOP: number;
+declare let caps: number;
+declare let hand: number;
+declare let auto: number;
+declare let on: boolean;
+declare let level: number;
+declare let clicks: number;
+declare let face: string | undefined;
+declare let setting: boolean;
+declare let preview: number;
+declare let phase: number;
+declare let sel: number;
+declare let kept: number;
+declare let problem: string;
+declare let drink: number;
+declare let pace: number;
+declare let flash: number;
+declare let msg: string;
+declare let msg2: string;
+declare let msgT: number;
+declare let arm: boolean;
+declare let affordable: number;
+declare let dirty: boolean;
+declare let moved: number;
+declare let T: {
+  TITLES: string[];
+  MENU: string[];
+  MENU_ABOUT: string[];
+  OPENS: number[];
+  FROM: number[];
+  SAVEM: string[];
+  SAVE_ABOUT: string[];
+  SOUND_ABOUT: string[];
+};
+declare let openMenu: () => void;
+declare let tickMenu: (dt: number) => void;
+declare let menuKnob: (dir: KnobDirection, long?: boolean) => void;
+declare let calc: () => void;
+declare let cost: (i: number) => number;
+declare let bonus: () => number;
+declare let boost: () => number;
+declare let rows: () => number;
+declare let locked: (i: number) => boolean;
+declare let rowName: (i: number) => string;
+declare let lvl: (i: number) => number;
+declare let about: (i: number, k: number) => string;
+declare let drawMeter: (y: number, chosen: boolean, v: number) => void;
+declare let drawList: (from?: number) => void;
+declare let keepVolume: () => void;
+declare let logo: () => boolean;
+declare let back: () => void;
+declare let act: () => void;
+declare function fmt(n: number): string;
+declare function need(): number;
+declare function ui(name: string): void;
+declare function drawFrame(): void;
+
 // The first half of the menus: their words and how they look and work. It is read
 // in when a menu opens and let go on the bottle screen, so each thing here is a
 // value that is set, not a declaration.
 T = {
-// The menus: their rows, and a line under the chosen one.
-TITLES: [
-  'PIP-TWIST',
-  'MENU',
-  '',
-  'BOTTLE UPGRADES',
-  'SAVE AND LOAD',
-  'VOLUME',
-],
-// The first row is named by the mode, and the third buys the next drink, so
-// their words are found as they are drawn.
-MENU: [
-  '',
-  'BOTTLE UPGRADES',
-  '',
-  'SOUND',
-  'SAVE / LOAD GAME',
-  'MAIN MENU',
-  'EXIT GAME',
-  'BACK',
-],
-MENU_ABOUT: [
-  'FLAVORS THAT TWIST CAPS OFF FOR YOU',
-  'ONE-TIME BOOSTS, WITH WASTELAND CHARM',
-  '',
-  'SOUND ON OR OFF, AND HOW LOUD',
-  'SAVE, LOAD OR START OVER',
-  'BACK TO THE TITLE SCREEN',
-  'LEAVE. ONLY WHAT YOU SAVED IS KEPT',
-  'BACK TO THE CAP',
-],
-// The screen each of those rows opens (0 for the rows that open none),
-// and the row each screen goes back to.
-OPENS: [2, 3, 0, 5, 4, 0, 0, 0],
-FROM: [0, 0, 0, 1, 4, 3],
-SAVEM: ['SAVE GAME', 'LOAD GAME', 'NEW GAME', 'BACK'],
-SAVE_ABOUT: [
-  'KEEP YOUR STASH AS IT IS NOW',
-  'GO BACK TO YOUR SAVED GAME',
-  'START OVER. YOUR SAVED GAME STAYS',
-  'BACK TO THE MENU',
-],
-SOUND_ABOUT: [
-  'PRESS TO TURN THE SOUND ON OR OFF',
-  'HOW LOUD THE FIZZ POP IS',
-  'HOW LOUD THE KNOB AND BUTTON ARE',
-  'HEAR A BOTTLE CAP POP',
-  'BACK TO THE MENU',
-],
+  // The menus: their rows, and a line under the chosen one.
+  TITLES: [
+    'PIP-TWIST',
+    'MENU',
+    '',
+    'BOTTLE UPGRADES',
+    'SAVE AND LOAD',
+    'VOLUME',
+  ],
+  // The first row is named by the mode, and the third buys the next drink, so
+  // their words are found as they are drawn.
+  MENU: [
+    '',
+    'BOTTLE UPGRADES',
+    '',
+    'SOUND',
+    'SAVE / LOAD GAME',
+    'MAIN MENU',
+    'EXIT GAME',
+    'BACK',
+  ],
+  MENU_ABOUT: [
+    'FLAVORS THAT TWIST CAPS OFF FOR YOU',
+    'ONE-TIME BOOSTS, WITH WASTELAND CHARM',
+    '',
+    'SOUND ON OR OFF, AND HOW LOUD',
+    'SAVE, LOAD OR START OVER',
+    'BACK TO THE TITLE SCREEN',
+    'LEAVE. ONLY WHAT YOU SAVED IS KEPT',
+    'BACK TO THE CAP',
+  ],
+  // The screen each of those rows opens (0 for the rows that open none),
+  // and the row each screen goes back to.
+  OPENS: [2, 3, 0, 5, 4, 0, 0, 0],
+  FROM: [0, 0, 0, 1, 4, 3],
+  SAVEM: ['SAVE GAME', 'LOAD GAME', 'NEW GAME', 'BACK'],
+  SAVE_ABOUT: [
+    'KEEP YOUR STASH AS IT IS NOW',
+    'GO BACK TO YOUR SAVED GAME',
+    'START OVER. YOUR SAVED GAME STAYS',
+    'BACK TO THE MENU',
+  ],
+  SOUND_ABOUT: [
+    'PRESS TO TURN THE SOUND ON OR OFF',
+    'HOW LOUD THE FIZZ POP IS',
+    'HOW LOUD THE KNOB AND BUTTON ARE',
+    'HEAR A BOTTLE CAP POP',
+    'BACK TO THE MENU',
+  ],
 };
 
 calc = function (): void {
@@ -181,9 +245,9 @@ drawMeter = function (y: number, chosen: boolean, v: number): void {
   let x = 0;
   for (i = 0; i < 15; i++) {
     x = 216 + i * 10;
-    h.setColor(i < v ? 3 : chosen ? 2 : 1);
+    G.setColor(i < v ? 3 : chosen ? 2 : 1);
     // Over the chosen row's dim lines an empty bar is just its foot.
-    h.fillRect(x, chosen && i >= v ? y + 20 : y + 18 - i, x + 6, y + 21);
+    G.fillRect(x, chosen && i >= v ? y + 20 : y + 18 - i, x + 6, y + 21);
   }
 };
 
@@ -207,18 +271,20 @@ drawList = function (from?: number): void {
   let y = 0;
   let c = 0;
   let t = '';
-  if (!part) h.clearRect(16, f ? 185 : 39, 384, 299);
-  h.setFontMonofonto16();
+  if (!part) G.clearRect(16, f ? 182 : 39, 384, 299);
+  G.setFontMonofonto16();
   if (m && !part) {
-    h.setColor(3).setFontAlign(-1, -1).drawString('FIZZ OPTIONS', 28, 44);
-    h.drawLine(28, 60, 124, 60);
+    G.setColor(3).setFontAlign(-1, -1).drawString('FIZZ OPTIONS', 28, 44);
+    G.drawLine(28, 60, 124, 60);
   }
-  const top = f ? 187 : m ? 63 : 41;
+  // The main menu's rows sit a little higher when the line under them is
+  // needed.
+  const top = f ? (problem ? 184 : 187) : m ? 63 : 41;
   if (part) {
     y = top + from! * gap;
-    h.clearRect(16, y, 384, y + gap - 1);
+    G.clearRect(16, y, 384, y + gap - 1);
     y = top + sel * gap;
-    h.clearRect(16, y, 384, y + gap - 1);
+    G.clearRect(16, y, 384, y + gap - 1);
   }
   for (i = 0; i < rows(); i++) {
     // The row above each cleared one is written over again too, as a "/" hangs
@@ -233,20 +299,20 @@ drawList = function (from?: number): void {
       // The highlight of the 3000a's own menus: dim lines inside a bright box.
       const r = f ? 400 - x : 384;
       let v = 0;
-      h.setColor(1);
-      for (v = y + 1; v <= y + gap - 2; v += 2) h.fillRect(x, v, r, v);
-      h.setColor(3).drawRect(x, y, r, y + gap - 1);
+      G.setColor(1);
+      for (v = y + 1; v <= y + gap - 2; v += 2) G.fillRect(x, v, r, v);
+      G.setColor(3).drawRect(x, y, r, y + gap - 1);
     }
     if (phase === 5 && (i === 1 || i === 2)) {
       drawMeter(y, i === sel, i === 1 ? level : clicks);
     }
-    h.setColor(i === sel ? 3 : c)
+    G.setColor(i === sel ? 3 : c)
       .setFontAlign(f ? 0 : -1, -1)
       .drawString(rowName(i), f ? 200 : m && i < 3 ? 52 : 28, y + 3);
-    h.setColor(c).setFontAlign(1, -1);
+    G.setColor(c).setFontAlign(1, -1);
     t = '';
     if (i < owned.length && phase === 2) {
-      h.drawString('x' + owned[i], 270, y + 3);
+      G.drawString('x' + owned[i], 270, y + 3);
       t = locked(i) ? 'LOCKED' : fmt(cost(i));
     } else if (i < up.length && phase === 3) {
       t = up[i] ? 'OWNED' : fmt(MODE.UPCOST[i]);
@@ -254,35 +320,33 @@ drawList = function (from?: number): void {
       if (i === 2 && drink < TOP) t = fmt(MODE.PRICE[drink + 1]);
       if (i === 3) t = on ? 'VOL ' + level : 'OFF';
     }
-    if (t) h.drawString(t, 376, y + 3);
+    if (t) G.drawString(t, 376, y + 3);
   }
-  h.setColor(2).setFontAlign(0, 0);
+  G.setColor(2).setFontAlign(0, 0);
   if (f) {
     // Nothing under these rows, unless the caps could not be put in color.
     if (problem && !part) {
-      h.setFontMonofonto16().drawString('NO COLOR: ' + problem, 200, 288);
+      G.setFontMonofonto16().drawString('NO COLOR: ' + problem, 200, 286);
     }
   } else {
-    if (part) h.clearRect(16, 264, 384, 299);
+    if (part) G.clearRect(16, 264, 384, 299);
     // The dim text under a list is in small letters of its own, 4 pixels shorter
     // than the rows', with capitals only. They are 7 by 12, 2 bits a pixel.
     // They stay in memory with the menu, so the card is not read at each turn.
     try {
       face = face || (fs.readFileSync(C.FONT) as string);
-      (h as PipTwistGraphics).setFontCustom(
-        face,
-        32,
-        7,
-        12 | (2 << 16),
-      );
+      (G as PipTwistGraphics).setFontCustom(face, 32, 7, 12 | (2 << 16));
     } catch (e) {
-      h.setFontMonofonto16();
+      G.setFontMonofonto16();
     }
-    h.drawString(msgT > 0 ? msg : about(sel, 0), 200, 271)
-      .drawString(msgT > 0 ? msg2 : about(sel, 1), 200, 286);
+    G.drawString(msgT > 0 ? msg : about(sel, 0), 200, 271).drawString(
+      msgT > 0 ? msg2 : about(sel, 1),
+      200,
+      286,
+    );
   }
   if (phase === 1 && !part) {
-    h.setFontAlign(-1, 0)
+    G.setFontAlign(-1, 0)
       .drawString('YOUR POP ' + fmt(hand), 28, 253)
       .setFontAlign(1, 0)
       .drawString(
@@ -294,7 +358,7 @@ drawList = function (from?: number): void {
       );
   }
   // Back to a built-in font.
-  h.setFontMonofonto16();
+  G.setFontMonofonto16();
   dirty = false;
 };
 
@@ -307,7 +371,7 @@ openMenu = function (): void {
   }
   // The main menu: the logo over its rows, or just the name without it.
   if (!logo()) {
-    h.setColor(3)
+    G.setColor(3)
       .setFontMonofonto36()
       .setFontAlign(0, 0)
       .drawString('PIP-TWIST', 200, 87);

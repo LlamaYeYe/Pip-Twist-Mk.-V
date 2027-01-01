@@ -1,3 +1,6 @@
+// Shared with the game's other files: each is read into APP.ts's own scope.
+declare let MODE: PipTwistMode;
+
 // The Nuka-Cola drinks: their words and pictures. Another set, like SUNSET.ts, is
 // a file like this one. Only the set being played is ever read, so more sets take
 // no more memory.

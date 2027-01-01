@@ -1,3 +1,61 @@
+// Shared with the game's other files: each is read into APP.ts's own scope.
+declare const G: Graphics;
+declare const C: PipTwistConsts;
+declare let tin: Uint8Array | undefined;
+declare let packed: Uint8Array | undefined;
+declare let list: Int32Array;
+declare let MODE: PipTwistMode;
+declare let kind: number;
+declare const up: Uint8Array;
+declare const air: Float32Array;
+declare const pop: Float32Array;
+declare let capNow: string | Uint8Array;
+declare const pal: Uint16Array;
+declare const art: PipTwistArt;
+declare let colour:
+  ((op: number, list: number, unused: number) => number) | undefined;
+declare let sent: number;
+declare let bottleFor: number;
+declare let glass: PipTwistPicture | undefined;
+declare let capFor: number;
+declare let problem: string;
+declare let ang: number;
+declare let angTo: number;
+declare let turns: number;
+declare let lift: number;
+declare let since: number;
+declare let fizz: number;
+declare let drink: number;
+declare let noteT: number;
+declare let noteLvl: number;
+declare let noteA: string;
+declare let noteB: string;
+declare let pictured: boolean;
+declare let tinted: (pic: string | Uint8Array) => boolean;
+declare let drawCap: (
+  pic: string | Uint8Array,
+  x: number,
+  y: number,
+  s: number,
+  a: number,
+  u: number,
+) => void;
+declare let drawFlyer: (i: number) => void;
+declare let drawBottle: () => void;
+declare let drawMouth: () => void;
+declare let drawFoam: () => void;
+declare let drawGlitz: (r: number) => void;
+declare let drawStage: () => void;
+declare let drawNote: () => void;
+declare let tickScene: (dt: number) => void;
+declare let fill: (to: Uint8Array, file: string, from?: number) => number;
+declare let bottle: () => void;
+declare let loadCap: () => string;
+declare let pictures: () => void;
+declare function fmt(n: number): string;
+declare function need(): number;
+declare function hold(): void;
+
 // The bottle screen: its pictures and how they are drawn. It is read in when the
 // bottle is shown and let go in a menu, so each thing here is a value that is
 // set, not a declaration.
@@ -22,7 +80,7 @@ drawCap = function (
   const n = list[2];
   let k = 28 + n * 8;
   let at = 0;
-  if (u < 0.5) h.setColor(0).fillCircle(x, y, 48 * s);
+  if (u < 0.5) G.setColor(0).fillCircle(x, y, 48 * s);
   if (tinted(pic)) {
     at = E.getAddressOf(pic, true);
     if (!at || n > 3) return;
@@ -45,7 +103,7 @@ drawCap = function (
   art.buffer = pic as string;
   // Never turned by exactly 0 (a cap only turns left, so a is 0 or less):
   // any turn at all makes the Pip-Boy centre it there.
-  h.drawImage(art, x, y, { rotate: a - 0.001, scale: s });
+  G.drawImage(art, x, y, { rotate: a - 0.001, scale: s });
 };
 
 // A popped cap: it jumps up toward you, sails off the bottle spinning, and
@@ -62,9 +120,9 @@ drawFlyer = function (i: number): void {
   drawCap(capNow, x, y, s, -e * 14, u);
   // The colour code fades it smoothly; in green, dark lines eat the last of it.
   if (tinted(capNow) || u < 0.84) return;
-  h.setColor(0);
+  G.setColor(0);
   for (j = -r; j <= r; j += u < 0.92 ? 3 : 2) {
-    h.fillRect(x - r, y + j, x + r, y + j);
+    G.fillRect(x - r, y + j, x + r, y + j);
   }
 };
 
@@ -74,26 +132,28 @@ drawBottle = function (): void {
   let i = 0;
   let a = 0;
   let r = 0;
-  h.clearRect(C.BX, 39, 399, C.BY - 1);
-  h.clearRect(C.BX, C.BY + 244, 399, 299);
-  h.clearRect(C.BX + 264, C.BY, 399, C.BY + 243);
+  G.clearRect(C.BX, 39, 399, C.BY - 1);
+  G.clearRect(C.BX, C.BY + 244, 399, 299);
+  G.clearRect(C.BX + 264, C.BY, 399, C.BY + 243);
   if (colour && packed && list[61]) {
     // Worked out each time, as tidying memory can move it.
     list[0] = C.BUF;
     list[60] = E.getAddressOf(packed, true);
     colour(2, E.getAddressOf(list, true), 0);
   } else if (glass) {
-    h.drawImage(glass, C.BX, C.BY);
+    G.drawImage(glass, C.BX, C.BY);
   } else {
     // No room for the picture: a plain bottle stands in.
-    h.clearRect(C.BX, C.BY, C.BX + 263, C.BY + 243);
-    h.setColor(1).drawCircle(C.CX, MODE.CY, 110).drawCircle(C.CX, MODE.CY, 64);
+    G.clearRect(C.BX, C.BY, C.BX + 263, C.BY + 243);
+    G.setColor(1).drawCircle(C.CX, MODE.CY, 110).drawCircle(C.CX, MODE.CY, 64);
   }
-  h.setColor(2);
+  // The bottle's tip stops short of the screen's hidden edge.
+  G.clearRect(C.BX, 292, 399, 299);
+  G.setColor(2);
   for (i = 0; i < 9; i++) {
     a = i * 2.4;
     r = 78 + ((i * 3) % 7);
-    h.drawCircle(
+    G.drawCircle(
       C.CX + r * Math.cos(a),
       MODE.CY + r * Math.sin(a),
       1 + ((fizz * 3 + i * 0.7) % 3),
@@ -106,15 +166,15 @@ drawBottle = function (): void {
 drawMouth = function (): void {
   let i = 0;
   let r = 0;
-  h.setColor(1).fillCircle(C.CX, MODE.CY, 46);
-  h.setColor(2).drawCircle(C.CX, MODE.CY, 46).drawCircle(C.CX, MODE.CY, 45);
-  h.setColor(0).drawCircle(C.CX, MODE.CY, 40);
-  h.setColor(2).drawCircle(C.CX, MODE.CY, 36).drawCircle(C.CX, MODE.CY, 35);
-  h.setColor(0).fillCircle(C.CX, MODE.CY, 32);
-  h.setColor(2);
+  G.setColor(1).fillCircle(C.CX, MODE.CY, 46);
+  G.setColor(2).drawCircle(C.CX, MODE.CY, 46).drawCircle(C.CX, MODE.CY, 45);
+  G.setColor(0).drawCircle(C.CX, MODE.CY, 40);
+  G.setColor(2).drawCircle(C.CX, MODE.CY, 36).drawCircle(C.CX, MODE.CY, 35);
+  G.setColor(0).fillCircle(C.CX, MODE.CY, 32);
+  G.setColor(2);
   for (i = 0; i < 7; i++) {
     r = (fizz * 50 + i * 9) % 27;
-    h.drawCircle(
+    G.drawCircle(
       C.CX + r * Math.cos(i * 1.9),
       MODE.CY + r * Math.sin(i * 1.9),
       1 + (i & 1),
@@ -126,10 +186,10 @@ drawMouth = function (): void {
 drawFoam = function (): void {
   let i = 0;
   let d = 0;
-  h.setColor(since < 0.3 ? 3 : 2);
+  G.setColor(since < 0.3 ? 3 : 2);
   for (i = 0; i < 14; i++) {
     d = 36 + since * (70 + ((i * 37) % 40));
-    h.fillCircle(
+    G.fillCircle(
       C.CX + Math.cos(i * 0.45) * d,
       MODE.CY + Math.sin(i * 0.45) * d,
       2 + (i & 1),
@@ -143,12 +203,12 @@ drawGlitz = function (r: number): void {
   let x = 0;
   let y = 0;
   let l = 0;
-  h.setColor(3).drawCircle(C.CX, MODE.CY, r);
+  G.setColor(3).drawCircle(C.CX, MODE.CY, r);
   for (i = 0; i < 4; i++) {
     x = C.CX + (i & 1 ? 58 : -58);
     y = MODE.CY + (i & 2 ? 58 : -58);
     l = 3 + (Math.floor(fizz * 5 + i) & 1) * 3;
-    h.drawLine(x - l, y, x + l, y).drawLine(x, y - l, x, y + l);
+    G.drawLine(x - l, y, x + l, y).drawLine(x, y - l, x, y + l);
   }
 };
 
@@ -174,43 +234,43 @@ drawStage = function (): void {
   for (i = 0; i < C.FLYERS; i++) {
     if (air[i * 3] < C.FLY) drawFlyer(i);
   }
-  h.setFontMonofonto16().setFontAlign(0, 0);
+  G.setFontMonofonto16().setFontAlign(0, 0);
   for (i = 0; i < C.POPS; i++) {
     if (pop[i * 4 + 2] >= 9) continue;
     x = pop[i * 4];
     y = pop[i * 4 + 1];
     t = '+' + fmt(pop[i * 4 + 3]);
-    h.setColor(0)
+    G.setColor(0)
       .drawString(t, x - 1, y)
       .drawString(t, x + 1, y)
       .drawString(t, x, y - 1)
       .drawString(t, x, y + 1);
-    h.setColor(pop[i * 4 + 2] > 0.55 ? 2 : 3).drawString(t, x, y);
+    G.setColor(pop[i * 4 + 2] > 0.55 ? 2 : 3).drawString(t, x, y);
   }
   // Notches turned so far, under the count: narrower when there are many.
-  h.clearRect(4, 175, 131, 185);
+  G.clearRect(4, 175, 131, 185);
   const n = need();
   const w = n > 9 ? 11 : n > 7 ? 13 : 16;
   for (i = 0; i < n; i++) {
     x = C.LX - ((n * w) >> 1) + 3 + i * w;
-    if (i + 1 <= turns + 0.001) h.setColor(3).fillRect(x, 175, x + w - 6, 185);
-    else h.setColor(2).drawRect(x, 175, x + w - 6, 185);
+    if (i + 1 <= turns + 0.001) G.setColor(3).fillRect(x, 175, x + w - 6, 185);
+    else G.setColor(2).drawRect(x, 175, x + w - 6, 185);
   }
 };
 
 drawNote = function (): void {
-  h.clearRect(4, 217, 131, 280);
+  G.clearRect(4, 217, 131, 280);
   if (noteLvl > 0) {
-    h.setColor(noteLvl)
+    G.setColor(noteLvl)
       .setFontMonofonto16()
       .setFontAlign(0, 0)
       .drawString(noteA, C.LX, 229);
     // A long name takes two lines: the column is 16 letters wide.
     const i = noteB.length > 16 ? noteB.lastIndexOf(' ') : -1;
-    if (i < 0) h.drawString(noteB, C.LX, 247);
+    if (i < 0) G.drawString(noteB, C.LX, 247);
     else {
-      h.drawString(noteB.substr(0, i), C.LX, 247);
-      h.drawString(noteB.substr(i + 1), C.LX, 265);
+      G.drawString(noteB.substr(0, i), C.LX, 247);
+      G.drawString(noteB.substr(i + 1), C.LX, 265);
     }
   }
 };

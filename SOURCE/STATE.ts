@@ -12,9 +12,9 @@ const C = {
   CLICK_MS: 250,
   LOUD: 0.9,
   // The code for the bottle screen, and for the menus (its two halves).
-  SCENE: 'USER/PIP_TWIST/SCENE.JS',
-  MENU: 'USER/PIP_TWIST/MENU.JS',
-  ACTS: 'USER/PIP_TWIST/ACTS.JS',
+  SCENE: 'USER/PIP_TWIST/SCENE.min.js',
+  MENU: 'USER/PIP_TWIST/MENU.min.js',
+  ACTS: 'USER/PIP_TWIST/ACTS.min.js',
   // The small letters for the dim lines under a menu.
   FONT: 'USER/PIP_TWIST/SMALL.BIN',
   // Free memory blocks wanted before a menu is read in beside the bottle
@@ -58,8 +58,8 @@ const C = {
 // opens fresh, and leaving saves nothing. The saves and VOLUME are in the game's
 // own folder, so they go when the game is deleted.
 const NAMES = ['NUKA-COLA', 'SUNSET SARSAPARILLA'];
-const MODES = ['USER/PIP_TWIST/NUKA.JS', 'USER/PIP_TWIST/SUNSET.JS'];
-const WORDS = ['USER/PIP_TWIST/NUKAM.JS', 'USER/PIP_TWIST/SUNSETM.JS'];
+const MODES = ['USER/PIP_TWIST/NUKA.min.js', 'USER/PIP_TWIST/SUNSET.min.js'];
+const WORDS = ['USER/PIP_TWIST/NUKAM.min.js', 'USER/PIP_TWIST/SUNSETM.min.js'];
 const SAVES = ['USER/PIP_TWIST/SAVE.JSON', 'USER/PIP_TWIST/SUNSET.JSON'];
 
 // The biggest pieces of memory are taken first of all, while the free memory is
@@ -109,9 +109,8 @@ const art = {
 };
 // True colour. colour is the compiled code (CAPCOLOR.c) while it is on; it
 // sends h to the screen itself, draws the caps over it from this list, and
-// unpacks the bottle picture onto h.
-let colour:
-  ((op: number, list: number, unused: number) => number) | undefined;
+// unpacks the bottle picture onto G.
+let colour: ((op: number, list: number, unused: number) => number) | undefined;
 let sent = 0;
 // Which way the wheel was last turned, for the Pip-Boy's own click.
 let turned: KnobDirection = 1;
@@ -203,14 +202,23 @@ let drawn = 0;
 let spent = 30;
 let period = 50;
 let hurried = false;
-let tick!: number;
+let tick: number | undefined;
 // Whether the cap and bottle pictures are in memory. A menu lets them go.
 let pictured = false;
+// How many times running the bottle screen has come up short of memory.
+let misses = 0;
 
 // The bottle screen's functions. SCENE.JS sets them when the bottle is shown,
 // and they are let go again in a menu.
 let tinted!: (pic: string | Uint8Array) => boolean;
-let drawCap!: (pic: string | Uint8Array, x: number, y: number, s: number, a: number, u: number) => void;
+let drawCap!: (
+  pic: string | Uint8Array,
+  x: number,
+  y: number,
+  s: number,
+  a: number,
+  u: number,
+) => void;
 let drawFlyer!: (i: number) => void;
 let drawBottle!: () => void;
 let drawMouth!: () => void;

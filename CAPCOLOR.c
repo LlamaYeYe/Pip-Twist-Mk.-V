@@ -1,12 +1,11 @@
-/* pipboy-build: -Oz */
 /*
  * CAPCOLOR: two jobs for Pip-Twist on the Pip-Boy 3000 Mk V. It sends the game's picture to the
  * LCD, green as Pip.blitImage does, with the bottle caps drawn over it in their own colours (the
- * game draws everything else into h as before and calls this once a frame). And it unpacks the
- * bottle picture straight into h, so the game only has to keep the packed copy (a quarter of the
+ * game draws everything else into G as before and calls this once a frame). And it unpacks the
+ * bottle picture straight into G, so the game only has to keep the packed copy (a quarter of the
  * size) in memory.
  *
- * h is 400 x 300 and goes 40 across and 11 down on the 480 x 320 screen.
+ * G is 400 x 300 and goes 40 across and 11 down on the 480 x 320 screen.
  *
  * It is compiled to a raw position-independent Cortex-M4 binary (USER/PIP_TWIST/COLOR.BIN). The
  * game runs it with
@@ -19,7 +18,7 @@
  *         (19 bands, the last one 12 rows). A band is checked in three parts (x 0, 160 and 368
  *         on) and only the stretch from the first changed part to the last is sent, so less goes
  *         to the LCD each frame
- *     P[0]      the address of h.buffer (400 x 300, 2 bits a pixel, 100 bytes a row)
+ *     P[0]      the address of G.buffer (400 x 300, 2 bits a pixel, 100 bytes a row)
  *     P[1]      1: the first pixel of a byte is in its low bits, 0: in its high bits
  *     P[2]      how many caps (0 to 4), a later one is over an earlier one
  *     P[3]      1: send every band, whole; 2 or more: also send band P[3] - 2 whole, in case
@@ -29,11 +28,11 @@
  *     P[8..27]  a number for each band's left part, of what was last sent there
  *     P[62..81] the same for the middle parts
  *     P[82..101] the same for the right parts
- *     P[28 + 8k ..]  cap k: x and y of its middle, in h; cos and sin of its turn, each divided by
+ *     P[28 + 8k ..]  cap k: x and y of its middle, in G; cos and sin of its turn, each divided by
  *                    its size, times 65536; half the width of the square it can touch; how solid
  *                    (0 to 32); the address of its picture (104 x 104, 4 bits a pixel, the left
  *                    pixel in the high bits, 0 is see-through); the address of its 16 colours
- *   op 2  unpacks the bottle (BOTTLE.BIN, 264 x 244, its top left at 132, 51) into h.buffer.
+ *   op 2  unpacks the bottle (BOTTLE.BIN, 264 x 244, its top left at 132, 51) into G.buffer.
  *         Uses P[0] and P[1] and
  *     P[60]     the address of the packed bytes
  *     P[61]     how many there are
@@ -48,6 +47,14 @@
  * Credit: the way the native code is loaded and writes to the LCD follows PipStream
  * (https://github.com/AidansLab/PipStreamApp) by Aidan Lee-Calamera (@AidansLab).
  * It never touches the LCD timing register and never writes flash.
+ *
+ * COLOR.bin is committed because this repo has no native build step. To make it from this file,
+ * with the linker script .scripts/build/native.ld of CodyTolene/pip-boy-3000-holotapes:
+ *   clang --target=thumbv7em-none-eabi -mcpu=cortex-m4 -mthumb -mfloat-abi=soft -Os -Oz
+ *     -ffreestanding -fno-builtin -nostdlib -nostdlibinc -fno-exceptions -fno-unwind-tables
+ *     -fno-asynchronous-unwind-tables -c CAPCOLOR.c -o capcolor.o
+ *   ld.lld -T native.ld --defsym=__image_base=0 -e 0 -nostdlib capcolor.o -o capcolor.elf
+ *   llvm-objcopy -O binary --only-section=.text capcolor.elf COLOR.bin
  */
 typedef unsigned int u32;
 typedef unsigned short u16;
@@ -69,13 +76,13 @@ void host_dat(u16 v);
 #define PIC 104
 #define BOT_W 66                    /* bytes in a row of the bottle */
 #define BOT_H 244
-#define W 400                       /* h */
+#define W 400                       /* G */
 #define H 300
 #define STRIDE (W / 4)
 #define BANDS 19
-#define OX 40                       /* where h goes on the screen */
+#define OX 40                       /* where G goes on the screen */
 #define OY 11
-#define BOT_AT (51 * STRIDE + 33)   /* where the bottle's top left goes in h.buffer */
+#define BOT_AT (51 * STRIDE + 33)   /* where the bottle's top left goes in G.buffer */
 
 /* a and b mixed, t 32nds of b (RGB565, the three colours at once) */
 INL u32 mix(u32 a, u32 b, u32 t) {

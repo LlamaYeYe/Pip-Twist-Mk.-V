@@ -1,3 +1,136 @@
+// Shared with the game's other files: each is read into APP.ts's own scope.
+declare const G: Graphics;
+declare const C: PipTwistConsts;
+declare const WORDS: string[];
+declare let tin: Uint8Array | undefined;
+declare let packed: Uint8Array | undefined;
+declare let list: Int32Array;
+declare let MODE: PipTwistMode;
+declare let kind: number;
+declare const up: Uint8Array;
+declare const air: Float32Array;
+declare const pop: Float32Array;
+declare let capNow: string | Uint8Array;
+declare const art: PipTwistArt;
+declare let colour:
+  ((op: number, list: number, unused: number) => number) | undefined;
+declare let sent: number;
+declare let turned: KnobDirection;
+declare let bottleFor: number;
+declare let glass: PipTwistPicture | undefined;
+declare let caps: number;
+declare let hand: number;
+declare let auto: number;
+declare let gain: number;
+declare let gainT: number;
+declare let sounded: number;
+declare let on: boolean;
+declare let level: number;
+declare let clicks: number;
+declare let lowered: number | undefined;
+declare let capFor: number;
+declare let face: string | undefined;
+declare let setting: boolean;
+declare let preview: number;
+declare let changed: boolean;
+declare let phase: number;
+declare let sel: number;
+declare let front: boolean;
+declare let problem: string;
+declare let ang: number;
+declare let angTo: number;
+declare let turns: number;
+declare let lift: number;
+declare let since: number;
+declare let hits: number;
+declare let drink: number;
+declare let mine: number;
+declare let pace: number;
+declare let beat: number;
+declare let done: number;
+declare let last: number;
+declare let flash: number;
+declare let msgT: number;
+declare let arm: boolean;
+declare let noteT: number;
+declare let noteLvl: number;
+declare let noteA: string;
+declare let noteB: string;
+declare let shown: string;
+declare let affordable: number;
+declare let dirty: boolean;
+declare let moved: number;
+declare let drawn: number;
+declare let spent: number;
+declare let period: number;
+declare let hurried: boolean;
+declare let tick: number | undefined;
+declare let pictured: boolean;
+declare let misses: number;
+declare let tinted: (pic: string | Uint8Array) => boolean;
+declare let drawCap: (
+  pic: string | Uint8Array,
+  x: number,
+  y: number,
+  s: number,
+  a: number,
+  u: number,
+) => void;
+declare let drawFlyer: (i: number) => void;
+declare let drawBottle: () => void;
+declare let drawMouth: () => void;
+declare let drawFoam: () => void;
+declare let drawGlitz: (r: number) => void;
+declare let drawStage: () => void;
+declare let drawNote: () => void;
+declare let tickScene: (dt: number) => void;
+declare let fill: (to: Uint8Array, file: string, from?: number) => number;
+declare let bottle: () => void;
+declare let loadCap: () => string;
+declare let pictures: () => void;
+declare let T: {
+  TITLES: string[];
+  MENU: string[];
+  MENU_ABOUT: string[];
+  OPENS: number[];
+  FROM: number[];
+  SAVEM: string[];
+  SAVE_ABOUT: string[];
+  SOUND_ABOUT: string[];
+};
+declare let openMenu: () => void;
+declare let tickMenu: (dt: number) => void;
+declare let menuKnob: (dir: KnobDirection, long?: boolean) => void;
+declare let calc: () => void;
+declare let cost: (i: number) => number;
+declare let bonus: () => number;
+declare let boost: () => number;
+declare let rows: () => number;
+declare let locked: (i: number) => boolean;
+declare let rowName: (i: number) => string;
+declare let lvl: (i: number) => number;
+declare let about: (i: number, k: number) => string;
+declare let drawMeter: (y: number, chosen: boolean, v: number) => void;
+declare let drawList: (from?: number) => void;
+declare let store: () => boolean;
+declare let read: (k: number) => PipTwistSave | undefined;
+declare let pick: (k: number) => void;
+declare let apply: (s: PipTwistSave) => void;
+declare let keepVolume: () => void;
+declare let say: (m: string, secs: number, more?: string) => void;
+declare let buyDrink: () => void;
+declare let buy: () => void;
+declare let logo: () => boolean;
+declare let restart: (s: PipTwistSave, a: string, b: string) => void;
+declare let title: () => void;
+declare let quit: () => void;
+declare let actFront: () => void;
+declare let ask: (s: PipTwistSave, what: string) => void;
+declare let actSave: () => void;
+declare let back: () => void;
+declare let actSound: () => void;
+declare let act: () => void;
+
 // Twisting, popping and sound, moving between the bottle and the menus, and what
 // is drawn on both.
 // 1234 -> 1,234 below a million; 1.23M, 4.56B ... above.
@@ -53,12 +186,13 @@ function click(ok: boolean, over: boolean): void {
 }
 
 function radio(): boolean {
-  return !!(Pip.radioOn || Pip.radioKPSS);
+  return !!Pip.radioClipPlaying;
 }
 
-// The Pip-Boy's own volume. 33 is as loud as it goes.
+// The Mk V does not tell an app how loud it is set, so after a turned down
+// click it is put back to full, 33, as other games here do.
 function volume(): number {
-  return (Pip.settings && Pip.settings.volume) || 33;
+  return 33;
 }
 
 // Turns the Pip-Boy down this many of its own steps, for a moment.
@@ -162,8 +296,8 @@ function popCap(): void {
     // Starts a little way into its flight, so it is clearly off the bottle
     // in the same picture that shows the new count.
     air[j * 3] = 0.2;
-    air[j * 3 + 1] = 72 + Math.randInt(9);
-    air[j * 3 + 2] = 100 + Math.randInt(9);
+    air[j * 3 + 1] = 72 + Math.floor(Math.random() * 9);
+    air[j * 3 + 2] = 100 + Math.floor(Math.random() * 9);
     spawnPop(p);
   }
   popSound();
@@ -207,7 +341,7 @@ function go(v: number, row: number): void {
   moved = -1;
   land();
   list[2] = 0;
-  h.clear();
+  G.clear();
   if (v) {
     // With room for both, the bottle screen stays in for the way back, so
     // nothing has to be read again. Short of it, the menu gets its memory.
@@ -225,16 +359,9 @@ function go(v: number, row: number): void {
   noteLvl = -1;
 }
 
-// Reads one of the bigger files of code in, a piece at a time: each piece has
-// its length, in base 36, in front.
+// Reads one of the files of code in.
 function run(name: string): void {
-  const f = E.openFile(name, 'r');
-  let s = f.read(3);
-  while (s) {
-    eval(f.read(parseInt(s, 36)) as string);
-    s = f.read(3);
-  }
-  f.close();
+  eval(fs.readFileSync(name) as string);
 }
 
 // Reads the menu in, unless it is here already, with the words that only the
@@ -259,8 +386,7 @@ function scene(): void {
 // Whether there is memory to keep the bottle screen along with a menu.
 function roomy(): boolean {
   return (
-    process.memory().free >
-    (typeof drawList === 'function' ? C.SPARE : C.ROOM)
+    process.memory().free > (typeof drawList === 'function' ? C.SPARE : C.ROOM)
   );
 }
 
@@ -280,11 +406,14 @@ function block(size: number): Uint8Array | undefined {
   // all it takes. Tidying moves everything, and takes long enough to notice.
   process.memory();
   let b: Uint8Array | undefined = new Uint8Array(size);
-  if (!E.getAddressOf(b, true)) {
+  let tidied = 0;
+  // One tidy moves things up only so far, so it can take more than one.
+  while (b && !E.getAddressOf(b, true)) {
     b = undefined;
-    E.defrag();
-    b = new Uint8Array(size);
-    if (!E.getAddressOf(b, true)) b = undefined;
+    if (tidied++ < 3) {
+      E.defrag();
+      b = new Uint8Array(size);
+    }
   }
   return b;
 }
@@ -299,13 +428,60 @@ function dropScene(): void {
   tin = undefined;
   capNow = '';
   art.buffer = '';
-  tinted = drawCap = drawFlyer = drawBottle = drawMouth = drawFoam = drawGlitz = drawStage = drawNote = tickScene = fill = bottle = loadCap = pictures = undefined!;
+  tinted =
+    drawCap =
+    drawFlyer =
+    drawBottle =
+    drawMouth =
+    drawFoam =
+    drawGlitz =
+    drawStage =
+    drawNote =
+    tickScene =
+    fill =
+    bottle =
+    loadCap =
+    pictures =
+      undefined!;
 }
 
 // Lets the menu go: none of it is needed while you twist.
 function dropMenu(): void {
   face = undefined;
-  T = openMenu = tickMenu = menuKnob = calc = cost = bonus = boost = pick = rows = locked = rowName = lvl = about = drawMeter = drawList = store = read = apply = keepVolume = say = buyDrink = buy = logo = restart = title = quit = actFront = ask = actSave = back = actSound = act = undefined!;
+  T =
+    openMenu =
+    tickMenu =
+    menuKnob =
+    calc =
+    cost =
+    bonus =
+    boost =
+    pick =
+    rows =
+    locked =
+    rowName =
+    lvl =
+    about =
+    drawMeter =
+    drawList =
+    store =
+    read =
+    apply =
+    keepVolume =
+    say =
+    buyDrink =
+    buy =
+    logo =
+    restart =
+    title =
+    quit =
+    actFront =
+    ask =
+    actSave =
+    back =
+    actSound =
+    act =
+      undefined!;
   if (MODE) MODE.HELPA = MODE.UP = MODE.UPA = MODE.UPB = undefined!;
 }
 
@@ -359,17 +535,30 @@ function update(): void {
 
 function onFrame(): void {
   const t = getTime();
+  const was = problem;
   // Back on the bottle: a frame after the press.
   if (!phase) {
     if (!pictured) {
       // The bottle screen was let go: now the menu makes way for it.
       dropMenu();
+      // What the menu left is in small pieces, and each picture needs one big
+      // one: tidy up first.
+      if (colour) E.defrag();
       // The picture blocks are taken before the code is read in, while the
       // space the menu left is still in one piece. Short of memory the code
       // goes first, as it needs the most room while it is being read.
       if (colour && process.memory().free > 1100) hold();
       scene();
       pictures();
+      // Still short, so there would be no bottle: let it all go and take it in
+      // again on the next frame.
+      if (colour && (!tin || !packed) && misses < 3) {
+        misses++;
+        problem = was;
+        dropScene();
+        return;
+      }
+      misses = 0;
     } else if (capFor !== drink) {
       // Another mode's bottle is not here yet: read it in with the cap.
       if (colour && bottleFor !== kind) pictures();
@@ -389,11 +578,12 @@ function timing(t: number): void {
   let want = 50;
   drawn = getTime();
   spent += ((drawn - t) * 1000 - spent) / 8;
-  if (colour && !phase) want = Math.round(Math.max(33, Math.min(50, spent + 20)));
+  if (colour && !phase)
+    want = Math.round(Math.max(33, Math.min(50, spent + 20)));
   if (!hurried && Math.abs(want - period) < 3) return;
   hurried = false;
   period = want;
-  changeInterval(tick, period);
+  changeInterval(tick!, period);
 }
 
 // The left knob does everything. On the bottle, a turn either way unscrews the
@@ -407,11 +597,11 @@ function onKnob(dir: KnobDirection, long?: boolean): void {
   hurried = true;
   // (Never more than a frame's wait, even if the clock has been set back.)
   const wait = Math.round((drawn - getTime()) * 1000) + 15;
-  changeInterval(tick, Math.max(1, Math.min(50, wait)));
+  changeInterval(tick!, Math.max(1, Math.min(50, wait)));
 }
 
 function drawFrame(): void {
-  h.setColor(3)
+  G.setColor(3)
     .setFontMonofonto16()
     .setFontAlign(-1, 0)
     .drawString(
@@ -420,20 +610,20 @@ function drawFrame(): void {
       24,
     );
   if (!front) {
-    h.setFontAlign(1, 0).drawString(
+    G.setFontAlign(1, 0).drawString(
       phase ? 'CAPS ' + shown : MODE.HELP[drink],
       376,
       24,
     );
   }
-  h.setColor(3).drawLine(16, 38, 384, 38);
+  G.setColor(3).drawLine(16, 38, 384, 38);
 }
 
 function drawCount(): void {
   if (phase) {
     // Stops short of the longest title.
-    h.clearRect(204, 14, 383, 35);
-    h.setColor(3)
+    G.clearRect(204, 14, 383, 35);
+    G.setColor(3)
       .setFontMonofonto16()
       .setFontAlign(1, 0)
       .drawString(
@@ -443,23 +633,23 @@ function drawCount(): void {
       );
     return;
   }
-  h.clearRect(4, 85, 131, 171);
-  h.setColor(3)
+  G.clearRect(4, 85, 131, 171);
+  G.setColor(3)
     .setFontMonofonto36()
     .setFontAlign(0, 0)
     .drawString(shown, C.LX, 115);
-  h.setColor(2).setFontMonofonto16();
+  G.setColor(2).setFontMonofonto16();
   // Once your own pops and the twisters' pay differently, both are named.
   if (pace && hand !== auto) {
     payout('YOUR POP +' + fmt(hand), 146);
     payout('AUTO POP +' + fmt(auto), 163);
-  } else h.drawString('+' + fmt(pace ? auto : hand) + ' A POP', C.LX, 149);
+  } else G.drawString('+' + fmt(pace ? auto : hand) + ' A POP', C.LX, 149);
 }
 
 // A line under the count. The column is 16 letters wide, so a big payout loses
 // its space.
 function payout(t: string, y: number): void {
-  h.drawString(t.length > 16 ? t.replace(' +', '+') : t, C.LX, y);
+  G.drawString(t.length > 16 ? t.replace(' +', '+') : t, C.LX, y);
 }
 
 function setNote(a: string, b: string, secs: number): void {
@@ -473,7 +663,7 @@ function spawnPop(v: number): void {
   let i = 0;
   for (i = 0; i < C.POPS; i++) {
     if (pop[i * 4 + 2] < 9) continue;
-    pop[i * 4] = C.CX - 30 + Math.randInt(61);
+    pop[i * 4] = C.CX - 30 + Math.floor(Math.random() * 61);
     pop[i * 4 + 1] = MODE.CY + 84;
     pop[i * 4 + 2] = 0;
     pop[i * 4 + 3] = v;
@@ -493,5 +683,5 @@ function show(all: boolean): void {
 // The whole picture to the screen, in the Pip-Boy's own color. noScanEffect
 // keeps it steady, as it is in true color.
 function paint(): void {
-  Pip.blitImage(h, 40, 11, { noScanEffect: true });
+  Pip.blitImage(G, 40, 11, { noScanEffect: true });
 }

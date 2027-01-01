@@ -1,3 +1,85 @@
+// Shared with the game's other files: each is read into APP.ts's own scope.
+declare const G: Graphics;
+declare const C: PipTwistConsts;
+declare const MODES: string[];
+declare const SAVES: string[];
+declare let MODE: PipTwistMode;
+declare let kind: number;
+declare const owned: Uint16Array;
+declare const up: Uint8Array;
+declare const TOP: number;
+declare const pop: Float32Array;
+declare let colour:
+  ((op: number, list: number, unused: number) => number) | undefined;
+declare let leave: () => void;
+declare let glass: PipTwistPicture | undefined;
+declare let caps: number;
+declare let sounded: number;
+declare let on: boolean;
+declare let level: number;
+declare let clicks: number;
+declare let capFor: number;
+declare let setting: boolean;
+declare let preview: number;
+declare let changed: boolean;
+declare let ours: boolean;
+declare let leaving: number | undefined;
+declare let phase: number;
+declare let sel: number;
+declare let front: boolean;
+declare let kept: number;
+declare let hits: number;
+declare let drink: number;
+declare let flash: number;
+declare let msg: string;
+declare let msg2: string;
+declare let msgT: number;
+declare let arm: boolean;
+declare let shown: string;
+declare let dirty: boolean;
+declare let pictured: boolean;
+declare let T: {
+  TITLES: string[];
+  MENU: string[];
+  MENU_ABOUT: string[];
+  OPENS: number[];
+  FROM: number[];
+  SAVEM: string[];
+  SAVE_ABOUT: string[];
+  SOUND_ABOUT: string[];
+};
+declare let calc: () => void;
+declare let cost: (i: number) => number;
+declare let rows: () => number;
+declare let locked: (i: number) => boolean;
+declare let about: (i: number, k: number) => string;
+declare let store: () => boolean;
+declare let read: (k: number) => PipTwistSave | undefined;
+declare let pick: (k: number) => void;
+declare let apply: (s: PipTwistSave) => void;
+declare let keepVolume: () => void;
+declare let say: (m: string, secs: number, more?: string) => void;
+declare let buyDrink: () => void;
+declare let buy: () => void;
+declare let logo: () => boolean;
+declare let restart: (s: PipTwistSave, a: string, b: string) => void;
+declare let title: () => void;
+declare let quit: () => void;
+declare let actFront: () => void;
+declare let ask: (s: PipTwistSave, what: string) => void;
+declare let actSave: () => void;
+declare let back: () => void;
+declare let actSound: () => void;
+declare let act: () => void;
+declare function fmt(n: number): string;
+declare function ui(name: string): void;
+declare function hush(): void;
+declare function popSound(): void;
+declare function upright(): void;
+declare function go(v: number, row: number): void;
+declare function words(): void;
+declare function setNote(a: string, b: string, secs: number): void;
+
 // The second half of the menus: what picking a row does.
 // Saves the game to the card. False if the card would not take it.
 store = function (): boolean {
@@ -143,9 +225,9 @@ logo = function (): boolean {
     // At 4 pixels a byte, 16 rows are 4 bytes for each pixel of the width.
     let s = f.read(size * 4);
     // A picture's four shades run from black up to the colour in use.
-    h.setColor(3);
+    G.setColor(3);
     for (let y = 2; s; y += 16) {
-      h.drawImage(piece + s, 200 - size / 2, y);
+      G.drawImage(piece + s, 200 - size / 2, y);
       s = f.read(size * 4);
     }
     f.close();
@@ -243,11 +325,7 @@ actFront = function (): void {
     go(6, phase - 7);
   } else if (phase === 7) {
     pick(sel);
-    restart(
-      { c: 0, o: [], u: 0, d: 0 },
-      'WHEEL: TWIST',
-      'PRESS IT: MENU',
-    );
+    restart({ c: 0, o: [], u: 0, d: 0 }, 'WHEEL: TWIST', 'PRESS IT: MENU');
     ours = false;
   } else {
     const s = read(sel);
